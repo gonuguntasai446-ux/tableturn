@@ -1,6 +1,7 @@
-
 import "dotenv/config";
 import express from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "./generated/prisma/client";
 
@@ -13,10 +14,196 @@ const adapter = new PrismaPg({
 });
 
 const prisma = new PrismaClient({ adapter });
-
 app.use(express.json());
 
+// Staff login
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { tenantId, email, password } = req.body;
+
+    if (!tenantId || !email || !password) {
+      return res.status(400).json({
+        message: "Tenant ID, email and password are required",
+      });
+    }
+
+    const staff = await prisma.staff.findFirst({
+      where: {
+        tenantId,
+        email,
+        isActive: true,
+      },
+    });
+
+    if (!staff) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    const passwordValid = await bcrypt.compare(
+      password,
+      staff.passwordHash
+    );
+
+    if (!passwordValid) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+      return res.status(500).json({
+        message: "Authentication configuration error",
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        staffId: staff.id,
+        tenantId: staff.tenantId,
+        outletId: staff.outletId,
+      },
+      secret,
+      { expiresIn: "1h" }
+    );
+
+    return res.status(200).json({
+      message: "Login successful",
+      token,
+      staff: {
+        id: staff.id,
+        name: staff.name,
+        email: staff.email,
+        tenantId: staff.tenantId,
+        outletId: staff.outletId,
+      },
+    });
+    } catch {
+    return res.status(500).json({
+      message: "Unable to login",
+    });
+  }
+});
+
+// Verify staff authentication
+const authenticateStaff = (
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      message: "Authentication required",
+    });
+  }
+
+  const token = authHeader.split(" ")[1];
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    return res.status(500).json({
+      message: "Authentication configuration error",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret);
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.staffId !== "string" ||
+      typeof decoded.tenantId !== "string" ||
+      typeof decoded.outletId !== "string"
+    ) {
+      return res.status(401).json({
+        message: "Invalid token",
+      });
+    }
+
+    if (
+      req.params.tenantId &&
+      req.params.tenantId !== decoded.tenantId
+    ) {
+      return res.status(404).json({
+        message: "Resource not found",
+      });
+    }
+
+    (req as any).staff = decoded;
+    next();
+  } catch {
+    return res.status(401).json({
+      message: "Invalid or expired token",
+    });
+  }
+};
+
 // Welcome endpoint
+// Check whether staff has the required permission
+const requirePermission = (permissionKey: string) => {
+  return async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    try {
+      const staffToken = (req as any).staff;
+
+      const staff = await prisma.staff.findFirst({
+        where: {
+          id: staffToken.staffId,
+          tenantId: staffToken.tenantId,
+          isActive: true,
+        },
+        include: {
+          staffRoles: {
+            include: {
+              role: {
+                include: {
+                  rolePermissions: {
+                    include: {
+                      permission: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!staff) {
+        return res.status(401).json({
+          message: "Staff account not found or inactive",
+        });
+      }
+
+      const hasPermission = staff.staffRoles.some((staffRole) =>
+        staffRole.role.rolePermissions.some(
+          (rolePermission) =>
+            rolePermission.permission.key === permissionKey
+        )
+      );
+
+      if (!hasPermission) {
+        return res.status(403).json({
+          message: "You do not have permission to perform this action",
+        });
+      }
+
+      next();
+    } catch {
+      return res.status(500).json({
+        message: "Unable to verify staff permission",
+      });
+    }
+  };
+};
 app.get("/", (_req, res) => {
   res.status(200).json({
     message: "Welcome to TableTurn API",
@@ -457,9 +644,20 @@ app.post("/api/tenants/:tenantId/roles", async (req, res) => {
     });
   }
 });
-app.get("/api/tenants/:tenantId/outlets/:outletId/staff", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/outlets/:outletId/staff",
+  authenticateStaff,
+  requirePermission("staff.view"),
+  async (req, res) => {
   try {
-    const { tenantId, outletId } = req.params;
+    const tenantId = req.params.tenantId;
+const outletId = req.params.outletId;
+
+if (typeof tenantId !== "string" || typeof outletId !== "string") {
+  return res.status(400).json({
+    message: "Invalid tenant or outlet ID",
+  });
+}
 
     const outlet = await prisma.outlet.findFirst({
       where: {
