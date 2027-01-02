@@ -1,0 +1,117 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  outlets Outlet[]
+  staff   Staff[]
+  roles   Role[]
+}
+
+model Outlet {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  code      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stations Station[]
+  staff    Staff[]
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Station {
+  id       String  @id @default(cuid())
+  tenantId String
+  outletId String
+  name     String
+  code     String
+  isActive Boolean @default(true)
+
+  outlet Outlet @relation(fields: [tenantId, outletId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([outletId, code])
+  @@index([tenantId, outletId])
+}
+
+model Staff {
+  id           String   @id @default(cuid())
+  tenantId     String
+  outletId     String
+  name         String
+  email        String
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  outlet       Outlet      @relation(fields: [tenantId, outletId], references: [tenantId, id], onDelete: Cascade)
+  staffRoles   StaffRole[]
+
+  @@unique([tenantId, email])
+  @@unique([tenantId, id])
+  @@index([tenantId, outletId])
+}
+
+model Role {
+  id          String @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staffRoles      StaffRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique
+  description String?
+
+  rolePermissions RolePermission[]
+}
+
+model StaffRole {
+  tenantId String
+  staffId  String
+  roleId   String
+
+  staff Staff @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade)
+  role  Role  @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([staffId, roleId])
+  @@index([tenantId])
+}
+
+model RolePermission {
+  tenantId     String
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([tenantId])
+}
