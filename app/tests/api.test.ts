@@ -1,3 +1,4 @@
+
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -6,14 +7,12 @@ import app from "../src/index";
 describe("TableTurn API Tests", () => {
   it("should return the welcome message", async () => {
     const response = await request(app).get("/");
-
     expect(response.status).toBe(200);
     expect(response.body.status).toBe("running");
   });
 
   it("should confirm database connection", async () => {
     const response = await request(app).get("/health");
-
     expect(response.status).toBe(200);
     expect(response.body.database).toBe("connected");
   });
@@ -22,7 +21,6 @@ describe("TableTurn API Tests", () => {
     const response = await request(app).get(
       "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit"
     );
-
     expect(response.status).toBe(404);
   });
 
@@ -30,7 +28,6 @@ describe("TableTurn API Tests", () => {
     const response = await request(app).get(
       "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/stations"
     );
-
     expect(response.status).toBe(404);
   });
 
@@ -38,7 +35,6 @@ describe("TableTurn API Tests", () => {
     const response = await request(app).get(
       "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/staff"
     );
-
     expect(response.status).toBe(401);
   });
 
@@ -54,27 +50,44 @@ describe("TableTurn API Tests", () => {
     );
 
     const response = await request(app)
-      .get(
-        "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/staff"
-      )
+      .get("/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/staff")
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(404);
   });
 
-  it("should return no roles for another tenant", async () => {
-    const response = await request(app).get(
-      "/api/tenants/cmy8vag640001bkfsjsh4eyg6/roles"
+  it("should block access to another tenant's roles", async () => {
+    const token = jwt.sign(
+      {
+        staffId: "cmyadf6nl0000u8fsg0mwl07u",
+        tenantId: "cmy8ugy2200008ofsv2020t5o",
+        outletId: "cmy8v0s7f0000bkfsh3gpwkit",
+      },
+      process.env.JWT_SECRET!,
+      { expiresIn: "1h" }
     );
 
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual([]);
+    const response = await request(app)
+      .get("/api/tenants/cmy8vag640001bkfsjsh4eyg6/roles")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(404);
   });
 
   it("should block access to another tenant's role permissions", async () => {
-    const response = await request(app).get(
-      "/api/tenants/cmy8vag640001bkfsjsh4eyg6/roles/cmyadrfl8000164fs3e7vw8l9/permissions"
+    const token = jwt.sign(
+      {
+        staffId: "cmyadf6nl0000u8fsg0mwl07u",
+        tenantId: "cmy8ugy2200008ofsv2020t5o",
+        outletId: "cmy8v0s7f0000bkfsh3gpwkit",
+      },
+      process.env.JWT_SECRET!,
+      { expiresIn: "1h" }
     );
+
+    const response = await request(app)
+      .get("/api/tenants/cmy8vag640001bkfsjsh4eyg6/roles/cmyadrfl8000164fs3e7vw8l9/permissions")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(404);
   });

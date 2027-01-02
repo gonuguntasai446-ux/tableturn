@@ -270,7 +270,11 @@ app.post("/api/tenants", async (req, res) => {
 });
 
 // Create a new outlet
-app.post("/api/tenants/:tenantId/outlets", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/outlets",
+  authenticateStaff,
+  requirePermission("outlet.manage"),
+  async (req, res) => {
   try {
     const { tenantId } = req.params;
     const { name, code } = req.body;
@@ -307,7 +311,11 @@ app.post("/api/tenants/:tenantId/outlets", async (req, res) => {
   }
 });
 // Create a station for an outlet
-app.post("/api/tenants/:tenantId/outlets/:outletId/stations", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/outlets/:outletId/stations",
+  authenticateStaff,
+  requirePermission("station.manage"),
+  async (req, res) => {
   try {
     const { tenantId, outletId } = req.params;
     const { name, code } = req.body;
@@ -383,7 +391,11 @@ app.get("/api/tenants/:tenantId/outlets/:outletId/stations", async (req, res) =>
 // Get all staff members of an outlet
 // Create a new role
 // Get all roles of a tenant
-app.get("/api/tenants/:tenantId/roles", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/roles",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId } = req.params;
 
@@ -412,7 +424,11 @@ app.get("/api/tenants/:tenantId/roles", async (req, res) => {
 });
 // Assign a role to a staff member
 // Get roles assigned to a staff member
-app.get("/api/tenants/:tenantId/staff/:staffId/roles", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/staff/:staffId/roles",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId, staffId } = req.params;
 
@@ -472,7 +488,11 @@ app.post("/api/permissions", async (req, res) => {
   }
 });
 // Assign permission to a role
-app.post("/api/tenants/:tenantId/roles/:roleId/permissions/:permissionId", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/roles/:roleId/permissions/:permissionId",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId, roleId, permissionId } = req.params;
 
@@ -517,7 +537,11 @@ app.post("/api/tenants/:tenantId/roles/:roleId/permissions/:permissionId", async
   }
 });
 // Get permissions assigned to a role
-app.get("/api/tenants/:tenantId/roles/:roleId/permissions", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/roles/:roleId/permissions",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId, roleId } = req.params;
 
@@ -563,7 +587,11 @@ app.get("/api/permissions", async (_req, res) => {
     });
   }
 });
-app.post("/api/tenants/:tenantId/staff/:staffId/roles/:roleId", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/staff/:staffId/roles/:roleId",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId, staffId, roleId } = req.params;
 
@@ -608,7 +636,11 @@ app.post("/api/tenants/:tenantId/staff/:staffId/roles/:roleId", async (req, res)
     });
   }
 });
-app.post("/api/tenants/:tenantId/roles", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/roles",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { tenantId } = req.params;
     const { name, description } = req.body;
@@ -694,7 +726,11 @@ if (typeof tenantId !== "string" || typeof outletId !== "string") {
     });
   }
 });
-app.post("/api/tenants/:tenantId/outlets/:outletId/staff", async (req, res) => {
+app.post(
+  "/api/tenants/:tenantId/outlets/:outletId/staff",
+  authenticateStaff,
+  requirePermission("staff.create"),
+  async (req, res) => {
   try {
     const { tenantId, outletId } = req.params;
     const { name, email, passwordHash } = req.body;
