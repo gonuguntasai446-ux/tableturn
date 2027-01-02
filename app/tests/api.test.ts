@@ -17,11 +17,11 @@ describe("TableTurn API Tests", () => {
     expect(response.body.database).toBe("connected");
   });
 
-  it("should block access to another tenant's outlet", async () => {
+  it("should require authentication to access outlet details", async () => {
     const response = await request(app).get(
       "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit"
     );
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
   });
 
   it("should require authentication to access stations", async () => {

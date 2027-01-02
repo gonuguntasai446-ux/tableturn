@@ -791,7 +791,11 @@ app.post(
   }
 });
 // Get an outlet belonging to a specific tenant
-app.get("/api/tenants/:tenantId/outlets/:outletId", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/outlets/:outletId",
+  authenticateStaff,
+  requirePermission("outlet.manage"),
+  async (req, res) => {
   try {
     const { tenantId, outletId } = req.params;
 
