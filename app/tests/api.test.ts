@@ -91,4 +91,20 @@ describe("TableTurn API Tests", () => {
 
     expect(response.status).toBe(404);
   });
+  it("should require authentication to view permissions", async () => {
+    const response = await request(app).get("/api/permissions");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("should require authentication to create permissions", async () => {
+    const response = await request(app)
+      .post("/api/permissions")
+      .send({
+        key: "test.permission",
+        description: "Test permission",
+      });
+
+    expect(response.status).toBe(401);
+  });
 });
