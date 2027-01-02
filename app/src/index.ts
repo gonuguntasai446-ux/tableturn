@@ -463,7 +463,11 @@ app.get(
   }
 });
 // Create a new permission
-app.post("/api/permissions", async (req, res) => {
+app.post(
+  "/api/permissions",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (req, res) => {
   try {
     const { key, description } = req.body;
 
@@ -576,7 +580,11 @@ app.get(
   }
 });
 // Get all permissions
-app.get("/api/permissions", async (_req, res) => {
+app.get(
+  "/api/permissions",
+  authenticateStaff,
+  requirePermission("role.manage"),
+  async (_req, res) => {
   try {
     const permissions = await prisma.permission.findMany();
 
