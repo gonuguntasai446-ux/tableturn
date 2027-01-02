@@ -1,8 +1,8 @@
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
-import app from "../src/index";
+import app, { prisma } from "../src/index";
 
 describe("TableTurn API Tests", () => {
   it("should return the welcome message", async () => {
@@ -163,4 +163,33 @@ it("should block authenticated staff from accessing another tenant's stations", 
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
   });
+  it("should deny staff without staff.view permission", async () => {
+    const findFirstSpy = vi
+      .spyOn(prisma.staff, "findFirst")
+      .mockResolvedValue({
+        staffRoles: [],
+      } as any);
+
+    try {
+      const token = jwt.sign(
+        {
+          staffId: "cmyadf6nl0000u8fsg0mwl07u",
+          tenantId: "cmy8ugy2200008ofsv2020t5o",
+          outletId: "cmy8v0s7f0000bkfsh3gpwkit",
+        },
+        process.env.JWT_SECRET!,
+        { expiresIn: "1h" }
+      );
+
+      const response = await request(app)
+        .get("/api/tenants/cmy8ugy2200008ofsv2020t5o/outlets/cmy8v0s7f0000bkfsh3gpwkit/staff")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toBe(403);
+    } finally {
+      findFirstSpy.mockRestore();
+    }
+  });
 });
+
+
