@@ -24,12 +24,31 @@ describe("TableTurn API Tests", () => {
     expect(response.status).toBe(404);
   });
 
-  it("should block access to another tenant's stations", async () => {
-    const response = await request(app).get(
-      "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/stations"
-    );
-    expect(response.status).toBe(404);
-  });
+  it("should require authentication to access stations", async () => {
+  const response = await request(app).get(
+    "/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/stations"
+  );
+
+  expect(response.status).toBe(401);
+});
+
+it("should block authenticated staff from accessing another tenant's stations", async () => {
+  const token = jwt.sign(
+    {
+      staffId: "cmyadf6nl0000u8fsg0mwl07u",
+      tenantId: "cmy8ugy2200008ofsv2020t5o",
+      outletId: "cmy8v0s7f0000bkfsh3gpwkit",
+    },
+    process.env.JWT_SECRET!,
+    { expiresIn: "1h" }
+  );
+
+  const response = await request(app)
+    .get("/api/tenants/cmy8vag640001bkfsjsh4eyg6/outlets/cmy8v0s7f0000bkfsh3gpwkit/stations")
+    .set("Authorization", `Bearer ${token}`);
+
+  expect(response.status).toBe(404);
+});
 
   it("should require authentication to access staff", async () => {
     const response = await request(app).get(

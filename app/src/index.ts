@@ -356,7 +356,11 @@ app.post(
   }
 });
 // Get all stations of an outlet
-app.get("/api/tenants/:tenantId/outlets/:outletId/stations", async (req, res) => {
+app.get(
+  "/api/tenants/:tenantId/outlets/:outletId/stations",
+  authenticateStaff,
+  requirePermission("station.manage"),
+  async (req, res) => {
   try {
     const { tenantId, outletId } = req.params;
 
