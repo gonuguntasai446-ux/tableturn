@@ -143,4 +143,24 @@ it("should block authenticated staff from accessing another tenant's stations", 
 
     expect(response.status).toBe(401);
   });
+  it("should allow staff with staff.view permission to view staff members", async () => {
+    const token = jwt.sign(
+      {
+        staffId: "cmyadf6nl0000u8fsg0mwl07u",
+        tenantId: "cmy8ugy2200008ofsv2020t5o",
+        outletId: "cmy8v0s7f0000bkfsh3gpwkit",
+      },
+      process.env.JWT_SECRET!,
+      { expiresIn: "1h" }
+    );
+
+    const response = await request(app)
+      .get(
+        "/api/tenants/cmy8ugy2200008ofsv2020t5o/outlets/cmy8v0s7f0000bkfsh3gpwkit/staff"
+      )
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+  });
 });
